@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Imposter Grid</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #0f0f1a;
+    color: #fff;
+    font-family: 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px;
+  }
+
+  h1 {
+    font-size: 1.8rem;
+    letter-spacing: 4px;
+    margin: 12px 0 4px;
+    color: #c084fc;
+    text-transform: uppercase;
+  }
+
+  .subtitle {
+    font-size: 0.75rem;
+    color: #6b7280;
+    letter-spacing: 2px;
+    margin-bottom: 16px;
+  }
+
+  .difficulty-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .diff-btn {
+    padding: 6px 16px;
+    border-radius: 20px;
+    border: 2px solid #374151;
+    background: transparent;
+    color: #9ca3af;
+    cursor: pointer;
+    font-size: 0.8rem;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+  }
+
+  .diff-btn.active {
+    border-color: #c084fc;
+    color: #c084fc;
+    background: rgba(192,132,252,0.1);
+  }
+
+  .arena {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .player-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .player-label {
+    font-size: 0.75rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #9ca3af;
+  }
+
+  .player-label span {
+    color: #c084fc;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-rows: repeat(6, 1fr);
+    gap: 5px;
+  }
+
+  .grid-row {
+    display: flex;
+    gap: 5px;
+  }
+
+  .tile {
+    width: 52px;
+    height: 52px;
+    border: 2px solid #374151;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    border-radius: 4px;
+    transition: all 0.3s;
+    text-transform: uppercase;
+    background: #1a1a2e;
+  }
+
+  .tile.filled {
+    border-color: #6b7280;
+    animation: pop 0.1s ease;
+  }
+
+  .tile.correct { background: #16a34a; border-color: #16a34a; }
+  .tile.present { background: #ca8a04; border-color: #ca8a04; }
+  .tile.absent  { background: #374151; border-color: #374151; }
+
+  .tile.ai-tile { width: 40px; height: 40px; font-size: 1rem; }
+
+  @keyframes pop {
+    0%   { transform: scale(1); }
+    50%  { transform: scale(1.12); }
+    100% { transform: scale(1); }
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20%      { transform: translateX(-6px); }
+    40%      { transform: translateX(6px); }
+    60%      { transform: translateX(-4px); }
+    80%      { transform: translateX(4px); }
+  }
+
+  .shake { animation: shake 0.4s ease; }
+
+  .vs-divider {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: #c084fc;
+    padding-top: 60px;
+    gap: 8px;
+  }
+
+  .score-bar {
+    display: flex;
+    gap: 20px;
+    margin: 10px 0;
+    font-size: 0.85rem;
+    color: #9ca3af;
+  }
+
+  .score-val {
+    color: #c084fc;
+    font-weight: 700;
+    font-size: 1.1rem;
+  }
+
+  .keyboard {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 14px;
+  }
+
+  .kb-row {
+    display: flex;
+    gap: 5px;
+    justify-content: center;
+  }
+
+  .key {
+    height: 48px;
+    min-width: 36px;
+    padding: 0 8px;
+    border-radius: 6px;
+    border: none;
+    background: #374151;
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .key:active { transform: scale(0.94); }
+  .key.wide { min-width: 56px; font-size: 0.7rem; }
+  .key.correct { background: #16a34a; }
+  .key.present { background: #ca8a04; }
+  .key.absent  { background: #1f2937; color: #4b5563; }
+
+  .status-msg {
+    min-height: 32px;
+    font-size: 0.9rem;
+    color: #c084fc;
+    letter-spacing: 1px;
+    text-align: center;
+    margin: 8px 0;
+  }
+
+  .btn {
+    padding: 10px 28px;
+    border-radius: 24px;
+    border: 2px solid #c084fc;
+    background: rgba(192,132,252,0.15);
+    color: #c084fc;
+    font-size: 0.9rem;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+
+  .btn:hover { background: rgba(192,132,252,0.3); }
+
+  .ai-thinking {
+    font-size: 0.7rem;
+    color: #6b7280;
+    letter-spacing: 1px;
+    height: 16px;
+  }
+
+  .ai-thinking.active { color: #f59e0b; animation: pulse 1s infinite; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .winner-banner {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 20px;
+    background: rgba(192,132,252,0.1);
+    border: 2px solid #c084fc;
+    border-radius: 12px;
+    margin-top: 10px;
+    text-align: center;
+  }
+
+  .winner-banner.show { display: flex; }
+  .winner-title { font-size: 1.4rem; font-weight: 700; color: #c084fc; letter-spacing: 2px; }
+  .winner-word { font-size: 1rem; color: #9ca3af; }
+</style>
+</head>
+<body>
+
+<h1>Imposter Grid</h1>
+<p class="subtitle">Race the AI · Guess the word first</p>
+
+<div class="score-bar">
+  <div>You <span class="score-val" id="scorePlayer">0</span></div>
+  <div>AI <span class="score-val" id="scoreAI">0</span></div>
+</div>
+
+<div class="difficulty-row">
+  <button class="diff-btn active" data-diff="easy">Easy</button>
+  <button class="diff-btn" data-diff="medium">Medium</button>
+  <button class="diff-btn" data-diff="hard">Hard</button>
+</div>
+
+<div class="status-msg" id="statusMsg">Guess the 5-letter word!</div>
+
+<div class="arena">
+  <div class="player-section">
+    <div class="player-label">You</div>
+    <div class="grid" id="playerGrid"></div>
+  </div>
+
+  <div class="vs-divider">
+    VS
+    <div class="ai-thinking" id="aiThinking">· · ·</div>
+  </div>
+
+  <div class="player-section">
+    <div class="player-label">AI <span id="diffLabel">Easy</span></div>
+    <div class="grid" id="aiGrid"></div>
+  </div>
+</div>
+
+<div class="keyboard" id="keyboard">
+  <div class="kb-row" data-keys="QWERTYUIOP"></div>
+  <div class="kb-row" data-keys="ASDFGHJKL"></div>
+  <div class="kb-row" data-keys="↵ZXCVBNM⌫"></div>
+</div>
+
+<div class="winner-banner" id="winnerBanner">
+  <div class="winner-title" id="winnerTitle">🎉 YOU WIN!</div>
+  <div class="winner-word" id="winnerWord"></div>
+  <button class="btn" id="nextBtn">Next Round</button>
+</div>
+
+<script>
+// ── Word list (300 common 5-letter words) ──────────────────────────────────
+const WORDS = `abbey,abide,abode,abuzz,acids,acing,acorn,acres,actor,acute,adage,adapt,adept,admit,adobe,adult,aegis,afoul,after,again,agate,agave,aging,aglow,agony,agora,agile,aisle,alarm,album,aloft,alone,along,aloof,altar,alter,amaze,amber,amble,amend,amiss,ample,angel,anger,angle,annex,antic,anvil,aorta,apart,aping,apple,apply,apron,aptly,areas,arete,argon,arise,armor,aroma,arose,array,askew,assay,atlas,atone,attic,audio,augur,aural,avail,avian,avid,avoid,await,awake,award,aware,awash,awful,badly,baker,basil,basin,basis,batch,bayou,beach,beady,beard,beast,began,begin,being,belle,below,bench,birch,birth,bison,black,blade,bland,blank,blaze,bleat,bleed,bless,blimp,blink,bliss,bloat,block,blood,blown,blues,blunt,blurt,board,bonus,borax,boric,bound,boxer,braid,brash,brawn,brave,brawl,braze,bread,break,breed,brief,brine,brink,brisk,broad,brood,brook,broth,brown,brunt,brush,build,built,bulge,bumpy,bunch,burst,cabin,camel,candy,caper,cargo,carry,carve,catch,cedar,chair,chalk,champ,chaos,charm,chart,chase,chasm,cheap,check,cheek,chess,chest,chief,china,chirp,chord,chose,civic,civil,claim,clamp,clash,clasp,class,cleat,clean,clear,clerk,click,cliff,cling,cloak,clock,clone,close,cloth,cloud,clout,clown,clump,coach,coast,comet,comfy,coral,comet,count,coupe,court,coven,cover,covet,crack,craft,cramp,crane,crash,creak,cream,creek,creep,crept,crest,crimp,crisp,cross,crowd,crown,crush,crust,crypt,cubic,curly,curve,cycle,cynic,daily,dance,datum,daunty,daunt,dealt,decay,decoy,delta,delve,dense,depot,depth,derby,deter,devil,diary,digit,dimly,dingo,disco,ditch,diver,dizzy,dodge,dogma,domed,donor,doubt,dough,draft,drain,drake,drama,drape,drawl,dread,dream,dregs,dress,drift,drill,drink,drive,drool,droop,drove,drown,drumly,dryer,duchy,dully,dumps,dusky,dusty,dwelt,eager,eagle,early,earthy,eight,elder,elfin,elite,ember,emote,empty,ended,enjoy,envoy,equal,equip,erupt,essay,ethos,evade,event,every,evict,exact,exert,exile,exist,expel,extra,exult,fable,facet,faint,fairy,faith,fatal,fault,feast,fetch,fever,field,fiend,fiery,fifth,fifty,finch,first,fixed,fjord,flail,flake,flame,flank,flask,fleck,fleet,flesh,flick,fling,flint,flock,flood,floor,floss,flout,flown,fluke,flume,flunk,focus,foggy,foray,forge,forte,forum,found,frank,fraud,freak,freed,fresh,fringe,frisk,frond,frost,froze,fruit,fully,fungi,funky,funny,furry,fuzzy,gamer,gamma,gauze,gavel,gaudy,genre,ghost,girth,glade,gland,glare,glaze,gleam,glean,glide,gloom,gloss,glove,glyph,going,grace,grade,grail,grasp,graze,greed,green,greet,grief,grind,groan,groin,groom,grope,grove,growl,gruel,gruff,guava,guile,guild,guise,gulch,gusto,gypsy,habit,haiku,hairy,halve,harsh,haste,haven,havoc,hazel,heave,hedge,helix,herby,heron,hinge,hippo,hoist,holly,honor,horny,hotel,hound,hunch,hurry,husky,hyena,hyper,idyll,image,imply,inept,inert,infer,ingot,inlay,inlet,inter,intro,inure,ionic,irate,ivory,jazzy,joust,judge,juice,juicy,juror,knack,kneel,knife,knock,knoll,knelt,knot,known,label,lance,lanky,lapel,lapse,large,laser,latch,later,lathe,leach,leafy,leapt,learn,lease,leash,leave,ledge,leery,lemma,lemur,level,lilac,limit,liner,lingo,livid,llama,lodge,lofty,logic,loopy,lorry,lotus,lousy,lover,lucid,lucky,lunar,lunch,lusty,lyric,magic,major,maker,mango,manor,maple,march,masse,match,maxim,media,merge,merit,merry,metal,might,mirth,mixed,model,moist,molar,moldy,molten,money,month,moody,moose,morse,mossy,moult,mourn,mousy,muddy,mummy,murky,musty,myrrh,naive,namby,nasty,naval,nerve,newly,niece,night,noble,noise,north,notch,novel,nudge,nurse,nymph,occur,offal,often,olive,onset,optic,orbit,order,organ,other,otter,ought,ounce,outdo,outer,oxide,ozone,paddy,paint,panic,parch,parse,patch,pause,pedal,penny,perch,pesky,petal,petty,phase,piano,pilot,pinch,pixel,pizza,plaid,plain,plait,plank,plant,plaza,plumb,plume,plump,plunk,plush,poach,podgy,point,poise,poker,polar,poppy,porch,pound,prank,prawn,price,prick,pride,prime,prism,privy,probe,prose,proud,prowl,prune,psalm,pulpy,punch,pupil,puffy,puppy,pushy,quack,quaff,qualm,queen,query,quest,queue,quick,quiet,quirky,quota,quote,rabbi,rabid,radar,radii,radio,radon,rally,ramen,rampage,ranch,range,rapid,raven,reach,realm,repel,resin,retro,ridge,right,rigid,rivet,risky,rival,roast,rodeo,rogue,roomy,roost,rowdy,rugby,ruler,runny,rural,rusty,savor,scald,scalp,scant,scarp,scene,scoff,scone,scoop,score,scorn,scout,scour,scowl,scrag,scram,scree,scrub,seam,seize,serve,shade,shaft,shaky,shall,shame,shape,share,shark,sharp,sheen,sheer,shelf,shell,shift,shine,shiny,shirk,shock,shore,short,shout,shove,shown,shred,shrub,shuck,sigma,siege,silly,sixth,sixty,skate,skimp,skull,skunk,slack,slant,slept,slice,slide,slime,slimy,sloth,slump,slurp,smack,smart,smash,smear,smith,smoggy,smote,snack,snare,sneak,snide,sniff,snoop,snore,snort,snout,snowy,snuck,soggy,solar,solid,solve,sorry,south,space,spare,spark,spawn,speak,speck,speed,spend,spice,spied,spill,spine,spite,spleen,splay,split,spoke,spoof,spook,spoon,spore,sport,spout,spray,spree,sprig,spunk,squad,squat,squid,stack,staff,stage,staid,stain,stair,stake,stale,stall,stamp,stank,stare,stark,start,stash,state,stays,stead,steed,steel,steep,steer,stern,stick,stiff,still,sting,stock,stoic,stone,stony,stood,store,storm,story,stout,stove,strap,straw,stray,strip,strut,stuck,study,stump,stung,stunk,stunt,style,suave,sugar,sulky,sumac,sunny,surge,surly,sushi,swamp,swarm,swear,sweep,swell,swept,swift,swill,swipe,swirl,swoon,swoop,syrup,tabby,taboo,tango,tapir,taunt,tawny,taxes,teach,tease,tempo,tense,tepid,theft,thief,thorn,those,three,threw,throb,throw,thrum,tiara,tidal,tight,tilde,tinge,tipsy,tithe,tonal,topaz,torch,total,tough,trace,track,trail,train,tramp,trash,trawl,tread,treat,trend,trick,tried,tripe,troll,troop,trout,trove,truce,truck,truly,tryst,tuber,tulip,tummy,tuner,tunic,tweak,tweed,twice,twirl,ulcer,ultra,umbra,unify,unite,unity,until,unwed,upset,usher,usurp,utter,vague,valid,valor,valve,vapid,vault,vaunt,vicar,video,vigil,vigor,vinyl,viola,viper,viral,vivid,vixen,vogue,voice,vouch,vowel,vulva,wader,waltz,watch,weary,weave,wedge,weedy,weigh,weird,welch,whack,wharf,wheat,wheel,where,which,whiff,while,whiff,whirl,whisk,white,whole,whose,wield,windy,witty,world,wormy,wrack,wrath,wreak,wreck,wrest,wring,wrong,yacht,yearn,yield,young,youth,zesty,zilch,zonal`.split(',').filter(w => w.length === 5);
+
+// ── Game State ─────────────────────────────────────────────────────────────
+let secret = '';
+let playerRow = 0, playerCol = 0;
+let playerBoard = Array(6).fill(null).map(() => Array(5).fill(''));
+let playerDone = false;
+let aiRow = 0;
+let aiDone = false;
+let scores = { player: 0, ai: 0 };
+let keyStates = {};
+let difficulty = 'easy';
+let aiTimeout = null;
+let gameOver = false;
+
+// AI word knowledge
+let aiPossibleWords = [];
+let aiKnowledge = { correct: Array(5).fill(null), present: {}, absent: new Set() };
+
+const diffSettings = { easy: 1800, medium: 1100, hard: 600 };
+
+// ── DOM Refs ───────────────────────────────────────────────────────────────
+const playerGridEl = document.getElementById('playerGrid');
+const aiGridEl = document.getElementById('aiGrid');
+const statusMsg = document.getElementById('statusMsg');
+const aiThinking = document.getElementById('aiThinking');
+const winnerBanner = document.getElementById('winnerBanner');
+const winnerTitle = document.getElementById('winnerTitle');
+const winnerWord = document.getElementById('winnerWord');
+
+// ── Build Grids ────────────────────────────────────────────────────────────
+function buildGrid(el, isAI) {
+  el.innerHTML = '';
+  const size = isAI ? 'ai-tile' : '';
+  for (let r = 0; r < 6; r++) {
+    const row = document.createElement('div');
+    row.className = 'grid-row';
+    row.id = `${el.id}-row-${r}`;
+    for (let c = 0; c < 5; c++) {
+      const tile = document.createElement('div');
+      tile.className = `tile ${size}`;
+      tile.id = `${el.id}-tile-${r}-${c}`;
+      row.appendChild(tile);
+    }
+    el.appendChild(row);
+  }
+}
+
+// ── Build Keyboard ─────────────────────────────────────────────────────────
+function buildKeyboard() {
+  document.querySelectorAll('.kb-row').forEach(row => {
+    const keys = row.dataset.keys.split('');
+    keys.forEach(k => {
+      const btn = document.createElement('button');
+      btn.className = 'key' + (k === '↵' || k === '⌫' ? ' wide' : '');
+      btn.textContent = k;
+      btn.dataset.key = k;
+      btn.addEventListener('click', () => handleKey(k));
+      row.appendChild(btn);
+    });
+  });
+}
+
+// ── Evaluate Guess ─────────────────────────────────────────────────────────
+function evaluate(guess, target) {
+  const result = Array(5).fill('absent');
+  const targetArr = target.split('');
+  const guessArr = guess.split('');
+  // Pass 1: correct
+  guessArr.forEach((ch, i) => {
+    if (ch === targetArr[i]) { result[i] = 'correct'; targetArr[i] = null; guessArr[i] = null; }
+  });
+  // Pass 2: present
+  guessArr.forEach((ch, i) => {
+    if (!ch) return;
+    const idx = targetArr.indexOf(ch);
+    if (idx !== -1) { result[i] = 'present'; targetArr[idx] = null; }
+  });
+  return result;
+}
+
+// ── Render Evaluated Row ───────────────────────────────────────────────────
+function renderRow(gridId, row, guess, result) {
+  guess.split('').forEach((ch, c) => {
+    const tile = document.getElementById(`${gridId}-tile-${row}-${c}`);
+    tile.textContent = ch.toUpperCase();
+    tile.className = tile.className.replace('filled','').trim();
+    setTimeout(() => tile.classList.add(result[c]), c * 80);
+  });
+}
+
+function setTileLetter(gridId, row, col, ch) {
+  const tile = document.getElementById(`${gridId}-tile-${row}-${col}`);
+  tile.textContent = ch.toUpperCase();
+  tile.className = tile.className.replace(/correct|present|absent/g,'').trim();
+  if (ch) tile.classList.add('filled'); else tile.classList.remove('filled');
+}
+
+// ── Keyboard state ─────────────────────────────────────────────────────────
+function updateKeyboard(guess, result) {
+  guess.split('').forEach((ch, i) => {
+    const prev = keyStates[ch];
+    const rank = r => r === 'correct' ? 2 : r === 'present' ? 1 : 0;
+    if (!prev || rank(result[i]) > rank(prev)) keyStates[ch] = result[i];
+  });
+  document.querySelectorAll('.key').forEach(btn => {
+    const k = btn.dataset.key.toLowerCase();
+    btn.className = 'key' + (btn.textContent === '↵' || btn.textContent === '⌫' ? ' wide' : '');
+    if (keyStates[k]) btn.classList.add(keyStates[k]);
+  });
+}
+
+// ── Player Input ───────────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'Enter') handleKey('↵');
+  else if (e.key === 'Backspace') handleKey('⌫');
+  else if (/^[a-zA-Z]$/.test(e.key)) handleKey(e.key.toLowerCase());
+});
+
+function handleKey(k) {
+  if (playerDone || gameOver) return;
+  if (k === '⌫') {
+    if (playerCol > 0) {
+      playerCol--;
+      playerBoard[playerRow][playerCol] = '';
+      setTileLetter('playerGrid', playerRow, playerCol, '');
+    }
+  } else if (k === '↵') {
+    submitPlayerGuess();
+  } else if (playerCol < 5 && /^[a-z]$/.test(k)) {
+    playerBoard[playerRow][playerCol] = k;
+    setTileLetter('playerGrid', playerRow, playerCol, k);
+    playerCol++;
+  }
+}
+
+function submitPlayerGuess() {
+  if (playerCol < 5) { shake('playerGrid', playerRow); showMsg('Not enough letters'); return; }
+  const guess = playerBoard[playerRow].join('');
+  if (!WORDS.includes(guess)) { shake('playerGrid', playerRow); showMsg('Not in word list'); return; }
+  const result = evaluate(guess, secret);
+  renderRow('playerGrid', playerRow, guess, result);
+  updateKeyboard(guess, result);
+  const won = result.every(r => r === 'correct');
+  playerRow++;
+  playerCol = 0;
+  if (won) {
+    playerDone = true;
+    if (!aiDone) endGame('player');
+  } else if (playerRow >= 6) {
+    playerDone = true;
+    if (aiDone) endGame('none');
+    else showMsg('Out of guesses! Watching AI...');
+  } else {
+    showMsg('');
+  }
+}
+
+function shake(gridId, row) {
+  const rowEl = document.getElementById(`${gridId}-row-${row}`);
+  rowEl.classList.add('shake');
+  rowEl.addEventListener('animationend', () => rowEl.classList.remove('shake'), { once: true });
+}
+
+// ── AI Logic ───────────────────────────────────────────────────────────────
+function aiFilterWords(words, knowledge) {
+  return words.filter(w => {
+    for (let i = 0; i < 5; i++) {
+      if (knowledge.correct[i] && w[i] !== knowledge.correct[i]) return false;
+    }
+    for (const [ch, positions] of Object.entries(knowledge.present)) {
+      if (!w.includes(ch)) return false;
+      if (positions.some(p => w[p] === ch)) return false;
+    }
+    for (const ch of knowledge.absent) {
+      // only exclude if not a correct/present letter at another pos
+      const isCorrect = knowledge.correct.includes(ch);
+      const isPresent = knowledge.present[ch];
+      if (!isCorrect && !isPresent && w.includes(ch)) return false;
+    }
+    return true;
+  });
+}
+
+function aiPickGuess(possible, knowledge, diff) {
+  if (possible.length === 0) return WORDS[Math.floor(Math.random() * WORDS.length)];
+  if (diff === 'easy') {
+    // Random from possible
+    return possible[Math.floor(Math.random() * possible.length)];
+  }
+  if (diff === 'medium') {
+    // Top 10 random
+    const top = possible.slice(0, Math.min(10, possible.length));
+    return top[Math.floor(Math.random() * top.length)];
+  }
+  // Hard: letter frequency scoring
+  const freq = {};
+  possible.forEach(w => new Set(w.split('')).forEach(c => freq[c] = (freq[c]||0)+1));
+  let best = possible[0], bestScore = -1;
+  possible.forEach(w => {
+    const score = [...new Set(w.split(''))].reduce((s,c) => s + (freq[c]||0), 0);
+    if (score > bestScore) { bestScore = score; best = w; }
+  });
+  return best;
+}
+
+function scheduleAI() {
+  if (aiDone || gameOver) return;
+  const delay = diffSettings[difficulty] + Math.random() * 400 - 200;
+  aiThinking.textContent = 'thinking...';
+  aiThinking.classList.add('active');
+  aiTimeout = setTimeout(doAIGuess, delay);
+}
+
+function doAIGuess() {
+  if (aiDone || gameOver) return;
+  aiThinking.textContent = '· · ·';
+  aiThinking.classList.remove('active');
+
+  const guess = aiPickGuess(aiPossibleWords, aiKnowledge, difficulty);
+  const result = evaluate(guess, secret);
+  renderRow('aiGrid', aiRow, guess, result);
+
+  // Update AI knowledge
+  guess.split('').forEach((ch, i) => {
+    if (result[i] === 'correct') {
+      aiKnowledge.correct[i] = ch;
+    } else if (result[i] === 'present') {
+      if (!aiKnowledge.present[ch]) aiKnowledge.present[ch] = [];
+      aiKnowledge.present[ch].push(i);
+    } else {
+      aiKnowledge.absent.add(ch);
+    }
+  });
+  aiPossibleWords = aiFilterWords(aiPossibleWords, aiKnowledge);
+
+  const won = result.every(r => r === 'correct');
+  aiRow++;
+
+  if (won) {
+    aiDone = true;
+    if (!playerDone) endGame('ai');
+    else endGame('tie');
+  } else if (aiRow >= 6) {
+    aiDone = true;
+    if (playerDone) endGame('none');
+  } else {
+    scheduleAI();
+  }
+}
+
+// ── End Game ───────────────────────────────────────────────────────────────
+function endGame(winner) {
+  gameOver = true;
+  clearTimeout(aiTimeout);
+  aiThinking.textContent = '';
+
+  if (winner === 'player') {
+    scores.player++;
+    winnerTitle.textContent = '🎉 YOU WIN!';
+    winnerTitle.style.color = '#4ade80';
+  } else if (winner === 'ai') {
+    scores.ai++;
+    winnerTitle.textContent = '🤖 AI WINS!';
+    winnerTitle.style.color = '#f87171';
+  } else if (winner === 'tie') {
+    winnerTitle.textContent = '🤝 TIE!';
+    winnerTitle.style.color = '#c084fc';
+  } else {
+    winnerTitle.textContent = '😬 NO WINNER';
+    winnerTitle.style.color = '#9ca3af';
+  }
+
+  winnerWord.textContent = `The word was: ${secret.toUpperCase()}`;
+  winnerBanner.classList.add('show');
+  document.getElementById('scorePlayer').textContent = scores.player;
+  document.getElementById('scoreAI').textContent = scores.ai;
+}
+
+// ── New Game ───────────────────────────────────────────────────────────────
+function newGame() {
+  secret = WORDS[Math.floor(Math.random() * WORDS.length)];
+  playerRow = 0; playerCol = 0;
+  playerBoard = Array(6).fill(null).map(() => Array(5).fill(''));
+  playerDone = false;
+  aiRow = 0; aiDone = false;
+  gameOver = false;
+  keyStates = {};
+  aiKnowledge = { correct: Array(5).fill(null), present: {}, absent: new Set() };
+  aiPossibleWords = [...WORDS];
+
+  buildGrid(playerGridEl, false);
+  buildGrid(aiGridEl, true);
+  winnerBanner.classList.remove('show');
+  aiThinking.textContent = '· · ·';
+  aiThinking.classList.remove('active');
+
+  document.querySelectorAll('.key').forEach(btn => {
+    btn.className = 'key' + (btn.textContent === '↵' || btn.textContent === '⌫' ? ' wide' : '');
+  });
+
+  showMsg('Guess the 5-letter word!');
+  scheduleAI();
+}
+
+function showMsg(msg) { statusMsg.textContent = msg; }
+
+// ── Difficulty Buttons ─────────────────────────────────────────────────────
+document.querySelectorAll('.diff-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    difficulty = btn.dataset.diff;
+    document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('diffLabel').textContent = btn.textContent;
+    newGame();
+  });
+});
+
+document.getElementById('nextBtn').addEventListener('click', newGame);
+
+// ── Init ───────────────────────────────────────────────────────────────────
+buildKeyboard();
+newGame();
+</script>
+</body>
+</html>
